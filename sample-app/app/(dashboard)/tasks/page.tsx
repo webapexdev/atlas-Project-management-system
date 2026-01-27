@@ -1,0 +1,149 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getTasks } from '@/app/services/tasks';
+import { Task, TaskFilters } from '@/types/task';
+import { PaginatedResponse } from '@/types/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/shared/data-table';
+import { TaskStatusBadge } from '@/components/tasks/task-status-badge';
+import { TaskPriorityBadge } from '@/components/tasks/task-priority-badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Plus, Search } from 'lucide-react';
+import { format } from 'date-fns';
+
+export default function TasksPage() {
+  const router = useRouter();
+  const [data, setData] = useState<PaginatedResponse<Task> | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const fetchTasks = async () => {
+    setIsLoading(true);
+    try {
+      const filters: TaskFilters = {};
+      if (search) filters.search = search;
+
+      const result = await getTasks({
+        pagination: { page, pageSize: 20 },
+        filters,
+      });
+      setData(result);
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [page, search]);
+
+  const columns = [
+    {
+      key: 'title',
+      header: 'Task',
+      render: (task: Task) => (
+        <div>
+          <div className="font-medium">{task.title}</div>
+          <div className="text-sm text-muted-foreground">{task.projectName}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (task: Task) => <TaskStatusBadge status={task.status} />,
+    },
+    {
+      key: 'priority',
+      header: 'Priority',
+      render: (task: Task) => <TaskPriorityBadge priority={task.priority} />,
+    },
+    {
+      key: 'assignee',
+      header: 'Assignee',
+      render: (task: Task) => {
+        if (!task.assigneeName) {
+          return <span className="text-muted-foreground text-sm">Unassigned</span>;
+        }
+        const initials = task.assigneeName
+          .split(' ')
+          .map((n) => n[0])
+          .join('')
+          .toUpperCase();
+        return (
+          <div className="flex items-center gap-2">
+            <Avatar className="h-6 w-6">
+              <AvatarImage src={task.assigneeAvatar} />
+              <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            </Avatar>
+            <span className="text-sm">{task.assigneeName}</span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'dueDate',
+      header: 'Due Date',
+      render: (task: Task) =>
+        task.dueDate ? (
+          <span className="text-sm">{format(task.dueDate, 'MMM d, yyyy')}</span>
+        ) : (
+          <span className="text-muted-foreground text-sm">-</span>
+        ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Tasks</h1>
+          <p className="text-muted-foreground">Manage tasks across all projects</p>
+        </div>
+        <Button onClick={() => router.push('/tasks/new')}>
+          <Plus className="mr-2 h-4 w-4" />
+          New Task
+        </Button>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search tasks..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-muted-foreground">Loading tasks...</div>
+        </div>
+      ) : data ? (
+        <DataTable
+          data={data.data}
+          columns={columns}
+          pagination={data.pagination}
+          onPageChange={setPage}
+          onRowClick={(task) => router.push(`/tasks/${task.id}`)}
+        />
+      ) : (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-muted-foreground">Failed to load tasks</div>
+        </div>
+      )}
+    </div>
+  );
+}

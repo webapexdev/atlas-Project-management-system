@@ -1,0 +1,153 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getProjects } from '@/app/services/projects';
+import { Project, ProjectFilters } from '@/types/project';
+import { PaginatedResponse } from '@/types/api';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/shared/data-table';
+import { ProjectStatusBadge } from '@/components/projects/project-status-badge';
+import { Plus, Search } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+
+export default function ProjectsPage() {
+  const router = useRouter();
+  const [data, setData] = useState<PaginatedResponse<Project> | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const fetchProjects = async () => {
+    setIsLoading(true);
+    try {
+      const filters: ProjectFilters = {};
+      if (search) filters.search = search;
+
+      const result = await getProjects({
+        pagination: { page, pageSize: 10 },
+        filters,
+      });
+      setData(result);
+    } catch (error) {
+      console.error('Error fetching projects:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProjects();
+  }, [page, search]);
+
+  const columns = [
+    {
+      key: 'name',
+      header: 'Name',
+      render: (project: Project) => (
+        <div>
+          <div className="font-medium">{project.name}</div>
+          <div className="text-sm text-muted-foreground line-clamp-1">
+            {project.description}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (project: Project) => <ProjectStatusBadge status={project.status} />,
+    },
+    {
+      key: 'priority',
+      header: 'Priority',
+      render: (project: Project) => (
+        <Badge
+          variant={
+            project.priority === 'critical' || project.priority === 'high'
+              ? 'destructive'
+              : 'outline'
+          }
+          className="capitalize"
+        >
+          {project.priority}
+        </Badge>
+      ),
+    },
+    {
+      key: 'manager',
+      header: 'Manager',
+      render: (project: Project) => project.managerName,
+    },
+    {
+      key: 'progress',
+      header: 'Progress',
+      render: (project: Project) => (
+        <div className="flex items-center gap-2">
+          <div className="w-24 h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full bg-primary"
+              style={{ width: `${project.progress}%` }}
+            />
+          </div>
+          <span className="text-sm text-muted-foreground">{project.progress}%</span>
+        </div>
+      ),
+    },
+    {
+      key: 'startDate',
+      header: 'Start Date',
+      render: (project: Project) => format(project.startDate, 'MMM d, yyyy'),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
+          <p className="text-muted-foreground">Manage your projects and track progress</p>
+        </div>
+        <Button onClick={() => router.push('/projects/new')}>
+          <Plus className="mr-2 h-4 w-4" />
+          New Project
+        </Button>
+      </div>
+
+      <div className="flex items-center gap-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search projects..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-muted-foreground">Loading projects...</div>
+        </div>
+      ) : data ? (
+        <DataTable
+          data={data.data}
+          columns={columns}
+          pagination={data.pagination}
+          onPageChange={setPage}
+          onRowClick={(project) => router.push(`/projects/${project.id}`)}
+        />
+      ) : (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-muted-foreground">Failed to load projects</div>
+        </div>
+      )}
+    </div>
+  );
+}
