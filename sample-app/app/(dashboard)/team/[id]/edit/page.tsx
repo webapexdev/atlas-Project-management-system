@@ -22,7 +22,7 @@ import { ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 const teamMemberSchema = z.object({
-  role: z.enum(['developer', 'designer', 'manager', 'qa', 'devops']),
+  role: z.enum(['admin', 'manager', 'developer', 'designer', 'qa']),
   department: z.string().min(1, 'Department is required'),
   status: z.enum(['active', 'inactive', 'on-leave']),
 });

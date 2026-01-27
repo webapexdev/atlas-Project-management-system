@@ -252,7 +252,7 @@ export default function EditProjectPage({ params }: { params: Promise<{ id: stri
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.push(`/projects/${params.id}`)}
+                onClick={() => router.push(`/projects/${projectId}`)}
               >
                 Cancel
               </Button>

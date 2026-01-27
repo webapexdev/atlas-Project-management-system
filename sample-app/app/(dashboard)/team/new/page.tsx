@@ -23,9 +23,11 @@ import { toast } from 'sonner';
 
 const teamMemberSchema = z.object({
   userId: z.string().min(1, 'User is required'),
-  role: z.enum(['developer', 'designer', 'manager', 'qa', 'devops']),
+  role: z.enum(['admin', 'manager', 'developer', 'designer', 'qa']),
   department: z.string().min(1, 'Department is required'),
   status: z.enum(['active', 'inactive', 'on-leave']),
+  skills: z.array(z.string()),
+  hourlyRate: z.number().optional(),
 });
 
 type TeamMemberFormData = z.infer<typeof teamMemberSchema>;

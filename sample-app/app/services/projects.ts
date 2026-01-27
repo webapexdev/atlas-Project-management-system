@@ -1,26 +1,5 @@
 import { Project, ProjectFilters, ProjectFormData } from '@/types/project';
 import { PaginatedResponse, PaginationParams, SortParams } from '@/types/api';
-import { mockProjects } from './mock-data/projects';
-import { mockUsers } from './mock-data/users';
-
-// Simulate API delay with randomization
-// Generates a random delay around the target median (±40% variation)
-const delay = (medianMs: number) => {
-  const variance = 0.4; // 40% variance
-  const min = medianMs * (1 - variance);
-  const max = medianMs * (1 + variance);
-  const randomDelay = Math.floor(Math.random() * (max - min + 1)) + min;
-  return new Promise(resolve => setTimeout(resolve, randomDelay));
-};
-
-// In-memory store
-let projects: Project[] = [...mockProjects].map(p => ({
-  ...p,
-  startDate: new Date(p.startDate),
-  endDate: p.endDate ? new Date(p.endDate) : undefined,
-  createdAt: new Date(p.createdAt),
-  updatedAt: new Date(p.updatedAt),
-}));
 
 export async function getProjects(
   params?: {
@@ -29,152 +8,135 @@ export async function getProjects(
     filters?: ProjectFilters;
   }
 ): Promise<PaginatedResponse<Project>> {
-  await delay(500);
+  const searchParams = new URLSearchParams();
 
-  let filtered = [...projects];
-
-  // Apply filters
-  if (params?.filters) {
-    const { status, priority, managerId, search } = params.filters;
-
-    if (status?.length) {
-      filtered = filtered.filter(p => status.includes(p.status));
-    }
-
-    if (priority?.length) {
-      filtered = filtered.filter(p => priority.includes(p.priority));
-    }
-
-    if (managerId) {
-      filtered = filtered.filter(p => p.managerId === managerId);
-    }
-
-    if (search) {
-      const searchLower = search.toLowerCase();
-      filtered = filtered.filter(p =>
-        p.name.toLowerCase().includes(searchLower) ||
-        p.description.toLowerCase().includes(searchLower) ||
-        p.managerName.toLowerCase().includes(searchLower)
-      );
-    }
+  if (params?.pagination) {
+    searchParams.set('page', params.pagination.page.toString());
+    searchParams.set('pageSize', params.pagination.pageSize.toString());
   }
 
-  // Apply sorting
   if (params?.sort) {
-    const { field, order } = params.sort;
-    filtered.sort((a, b) => {
-      const aVal = a[field as keyof Project];
-      const bVal = b[field as keyof Project];
-
-      if (aVal instanceof Date && bVal instanceof Date) {
-        return order === 'asc' ? aVal.getTime() - bVal.getTime() : bVal.getTime() - aVal.getTime();
-      }
-
-      if (aVal === undefined && bVal === undefined) return 0;
-      if (aVal === undefined) return 1;
-      if (bVal === undefined) return -1;
-
-      const comparison = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
-      return order === 'asc' ? comparison : -comparison;
-    });
+    searchParams.set('sortField', params.sort.field);
+    searchParams.set('sortOrder', params.sort.order);
   }
 
-  // Apply pagination
-  const page = params?.pagination?.page || 1;
-  const pageSize = params?.pagination?.pageSize || 10;
-  const start = (page - 1) * pageSize;
-  const end = start + pageSize;
-  const paginated = filtered.slice(start, end);
+  if (params?.filters) {
+    if (params.filters.status?.length) {
+      searchParams.set('status', params.filters.status.join(','));
+    }
+    if (params.filters.priority?.length) {
+      searchParams.set('priority', params.filters.priority.join(','));
+    }
+    if (params.filters.managerId) {
+      searchParams.set('managerId', params.filters.managerId);
+    }
+    if (params.filters.search) {
+      searchParams.set('search', params.filters.search);
+    }
+  }
 
-  return {
-    data: paginated,
-    pagination: {
-      page,
-      pageSize,
-      total: filtered.length,
-      totalPages: Math.ceil(filtered.length / pageSize),
-    },
-  };
+  const url = '/api/projects?' + searchParams.toString();
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch projects');
+  }
+
+  const data = await response.json();
+
+  data.data = data.data.map((p: any) => ({
+    ...p,
+    startDate: new Date(p.startDate),
+    endDate: p.endDate ? new Date(p.endDate) : undefined,
+    createdAt: new Date(p.createdAt),
+    updatedAt: new Date(p.updatedAt),
+  }));
+
+  return data;
 }
 
 export async function getProjectById(id: string): Promise<Project | null> {
-  await delay(300);
-  return projects.find(p => p.id === id) || null;
+  const response = await fetch('/api/projects/' + id);
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch project');
+  }
+
+  const project = await response.json();
+
+  return {
+    ...project,
+    startDate: new Date(project.startDate),
+    endDate: project.endDate ? new Date(project.endDate) : undefined,
+    createdAt: new Date(project.createdAt),
+    updatedAt: new Date(project.updatedAt),
+  };
 }
 
 export async function createProject(data: ProjectFormData): Promise<Project> {
-  await delay(600);
+  const response = await fetch('/api/projects', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
 
-  const manager = mockUsers.find(u => u.id === data.managerId);
+  if (!response.ok) {
+    throw new Error('Failed to create project');
+  }
 
-  const newProject: Project = {
-    id: `proj-${Date.now()}`,
-    name: data.name,
-    description: data.description,
-    status: data.status,
-    priority: data.priority,
-    startDate: new Date(data.startDate),
-    endDate: data.endDate ? new Date(data.endDate) : undefined,
-    budget: data.budget,
-    progress: 0,
-    managerId: data.managerId,
-    managerName: manager?.name || 'Unknown',
-    teamMemberIds: data.teamMemberIds,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+  const project = await response.json();
+
+  return {
+    ...project,
+    startDate: new Date(project.startDate),
+    endDate: project.endDate ? new Date(project.endDate) : undefined,
+    createdAt: new Date(project.createdAt),
+    updatedAt: new Date(project.updatedAt),
   };
-
-  projects.unshift(newProject);
-  return newProject;
 }
 
 export async function updateProject(id: string, data: Partial<ProjectFormData>): Promise<Project> {
-  await delay(600);
+  const response = await fetch('/api/projects/' + id, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
 
-  const index = projects.findIndex(p => p.id === id);
-  if (index === -1) throw new Error('Project not found');
-
-  // If manager is being updated, get the manager name
-  let managerName = projects[index].managerName;
-  if (data.managerId) {
-    const manager = mockUsers.find(u => u.id === data.managerId);
-    managerName = manager?.name || 'Unknown';
+  if (!response.ok) {
+    throw new Error('Failed to update project');
   }
 
-  projects[index] = {
-    ...projects[index],
-    ...data,
-    managerName,
-    updatedAt: new Date(),
-    startDate: data.startDate ? new Date(data.startDate) : projects[index].startDate,
-    endDate: data.endDate ? new Date(data.endDate) : projects[index].endDate,
-  };
+  const project = await response.json();
 
-  return projects[index];
+  return {
+    ...project,
+    startDate: new Date(project.startDate),
+    endDate: project.endDate ? new Date(project.endDate) : undefined,
+    createdAt: new Date(project.createdAt),
+    updatedAt: new Date(project.updatedAt),
+  };
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  await delay(400);
-  projects = projects.filter(p => p.id !== id);
+  const response = await fetch('/api/projects/' + id, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to delete project');
+  }
 }
 
 export async function getProjectStats() {
-  await delay(300);
+  const response = await fetch('/api/projects/stats');
 
-  const total = projects.length;
-  const byStatus = projects.reduce((acc, project) => {
-    acc[project.status] = (acc[project.status] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  if (!response.ok) {
+    throw new Error('Failed to fetch project stats');
+  }
 
-  const byPriority = projects.reduce((acc, project) => {
-    acc[project.priority] = (acc[project.priority] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
-
-  return {
-    total,
-    byStatus,
-    byPriority,
-  };
+  return await response.json();
 }
