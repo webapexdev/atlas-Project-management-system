@@ -125,19 +125,21 @@ export default function TeamPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-slide-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Team</h1>
-          <p className="text-muted-foreground">Manage your team members</p>
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            Team
+          </h1>
+          <p className="text-muted-foreground mt-1">Manage your team members</p>
         </div>
-        <Button onClick={() => router.push('/team/new')}>
+        <Button onClick={() => router.push('/team/new')} className="shadow-lg hover:shadow-xl transition-shadow">
           <Plus className="mr-2 h-4 w-4" />
           Add Member
         </Button>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 p-4 rounded-xl bg-card/50 backdrop-blur-sm border shadow-sm">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -147,7 +149,7 @@ export default function TeamPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="pl-9"
+            className="pl-9 border-0 bg-background/60 focus-visible:ring-1"
           />
         </div>
       </div>

@@ -126,19 +126,21 @@ export default function ProjectsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-slide-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
-          <p className="text-muted-foreground">Manage your projects and track progress</p>
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            Projects
+          </h1>
+          <p className="text-muted-foreground mt-1">Manage your projects and track progress</p>
         </div>
-        <Button onClick={() => router.push('/projects/new')}>
+        <Button onClick={() => router.push('/projects/new')} className="shadow-lg hover:shadow-xl transition-shadow">
           <Plus className="mr-2 h-4 w-4" />
           New Project
         </Button>
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 p-4 rounded-xl bg-card/50 backdrop-blur-sm border shadow-sm">
         <div className="flex items-center gap-4 flex-wrap">
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -149,7 +151,7 @@ export default function ProjectsPage() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="pl-9"
+              className="pl-9 border-0 bg-background/60 focus-visible:ring-1"
             />
           </div>
 
@@ -160,7 +162,7 @@ export default function ProjectsPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px] border-0 bg-background/60">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -180,7 +182,7 @@ export default function ProjectsPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px] border-0 bg-background/60">
               <SelectValue placeholder="Filter by priority" />
             </SelectTrigger>
             <SelectContent>
@@ -194,7 +196,7 @@ export default function ProjectsPage() {
           </Select>
 
           {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="hover:bg-destructive/10 hover:text-destructive">
               <X className="mr-2 h-4 w-4" />
               Clear Filters
             </Button>

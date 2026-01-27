@@ -34,20 +34,32 @@ export function KPICard({ title, value, change, trend, icon }: KPICardProps) {
   };
 
   return (
-    <Card>
+    <Card className="card-hover border-0 shadow-md overflow-hidden relative">
+      <div className="absolute top-0 right-0 w-32 h-32 opacity-5">
+        {icon && <div className="scale-[3] translate-x-10 -translate-y-10">{icon}</div>}
+      </div>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {icon}
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <div className="p-2 rounded-lg bg-primary/10 text-primary">
+          {icon}
+        </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <div className="text-3xl font-bold tracking-tight">{value}</div>
         {change !== undefined && (
-          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-            {getTrendIcon()}
-            <span className={getTrendColor()}>
-              {change > 0 ? '+' : ''}{change}%
-            </span>
-            <span>from last month</span>
+          <div className="flex items-center gap-1 text-xs mt-2">
+            <div className={cn(
+              "flex items-center gap-1 px-2 py-0.5 rounded-full",
+              trend === 'up' && "bg-green-500/10 text-green-600 dark:text-green-400",
+              trend === 'down' && "bg-red-500/10 text-red-600 dark:text-red-400",
+              trend === 'neutral' && "bg-muted text-muted-foreground"
+            )}>
+              {getTrendIcon()}
+              <span className="font-medium">
+                {change > 0 ? '+' : ''}{change}%
+              </span>
+            </div>
+            <span className="text-muted-foreground">vs last month</span>
           </div>
         )}
       </CardContent>

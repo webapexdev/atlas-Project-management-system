@@ -39,27 +39,27 @@ export function DataTable<T extends { id: string }>({
 }: DataTableProps<T>) {
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
+      <div className="rounded-xl border shadow-sm overflow-hidden bg-card">
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="bg-muted/50 hover:bg-muted/50 border-b">
               {columns.map((column) => (
-                <TableHead key={column.key}>{column.header}</TableHead>
+                <TableHead key={column.key} className="font-semibold">{column.header}</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results found.
+                <TableCell colSpan={columns.length} className="h-32 text-center">
+                  <div className="text-muted-foreground">No results found.</div>
                 </TableCell>
               </TableRow>
             ) : (
               data.map((item) => (
                 <TableRow
                   key={item.id}
-                  className={onRowClick ? 'cursor-pointer hover:bg-muted/50' : ''}
+                  className={onRowClick ? 'cursor-pointer hover:bg-muted/30 transition-colors border-b last:border-0' : 'border-b last:border-0'}
                   onClick={() => onRowClick?.(item)}
                 >
                   {columns.map((column) => (
@@ -77,11 +77,11 @@ export function DataTable<T extends { id: string }>({
       </div>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between px-2">
           <div className="text-sm text-muted-foreground">
-            Showing {(pagination.page - 1) * pagination.pageSize + 1} to{' '}
-            {Math.min(pagination.page * pagination.pageSize, pagination.total)} of{' '}
-            {pagination.total} results
+            Showing <span className="font-medium text-foreground">{(pagination.page - 1) * pagination.pageSize + 1}</span> to{' '}
+            <span className="font-medium text-foreground">{Math.min(pagination.page * pagination.pageSize, pagination.total)}</span> of{' '}
+            <span className="font-medium text-foreground">{pagination.total}</span> results
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -89,21 +89,23 @@ export function DataTable<T extends { id: string }>({
               size="sm"
               onClick={() => onPageChange?.(pagination.page - 1)}
               disabled={pagination.page === 1}
+              className="shadow-sm"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4 mr-1" />
               Previous
             </Button>
-            <div className="text-sm">
-              Page {pagination.page} of {pagination.totalPages}
+            <div className="px-3 py-1.5 text-sm font-medium rounded-md bg-primary/10 text-primary">
+              {pagination.page} / {pagination.totalPages}
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={() => onPageChange?.(pagination.page + 1)}
               disabled={pagination.page === pagination.totalPages}
+              className="shadow-sm"
             >
               Next
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
         </div>

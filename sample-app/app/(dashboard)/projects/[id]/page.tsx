@@ -80,16 +80,18 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-slide-in">
       <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => router.push('/projects')}>
-              <ArrowLeft className="h-4 w-4" />
+        <div className="space-y-2 flex-1">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" onClick={() => router.push('/projects')} className="hover:bg-primary/10">
+              <ArrowLeft className="h-5 w-5" />
             </Button>
-            <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+            <div>
+              <h1 className="text-4xl font-bold tracking-tight">{project.name}</h1>
+              <p className="text-muted-foreground mt-1">{project.description}</p>
+            </div>
           </div>
-          <p className="text-muted-foreground">{project.description}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.push(`/projects/${project.id}/edit`)}>
@@ -120,18 +122,18 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
+        <Card className="card-hover border-0 shadow-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Status</CardTitle>
           </CardHeader>
           <CardContent>
             <ProjectStatusBadge status={project.status} />
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Priority</CardTitle>
+        <Card className="card-hover border-0 shadow-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Priority</CardTitle>
           </CardHeader>
           <CardContent>
             <Badge
@@ -140,26 +142,26 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   ? 'destructive'
                   : 'outline'
               }
-              className="capitalize"
+              className="capitalize text-base px-3 py-1"
             >
               {project.priority}
             </Badge>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Progress</CardTitle>
+        <Card className="card-hover border-0 shadow-md">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Completion</span>
-                <span className="font-medium">{project.progress}%</span>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Completion</span>
+                <span className="text-2xl font-bold">{project.progress}%</span>
               </div>
-              <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+              <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary"
+                  className="h-full bg-gradient-to-r from-primary to-primary/70 transition-all duration-500"
                   style={{ width: `${project.progress}%` }}
                 />
               </div>
