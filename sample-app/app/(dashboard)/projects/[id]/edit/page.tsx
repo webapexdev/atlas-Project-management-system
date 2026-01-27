@@ -37,11 +37,12 @@ const projectSchema = z.object({
 
 type ProjectFormData = z.infer<typeof projectSchema>;
 
-export default function EditProjectPage({ params }: { params: { id: string } }) {
+export default function EditProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [project, setProject] = useState<Project | null>(null);
+  const [projectId, setProjectId] = useState<string>('');
 
   const managers = mockUsers.filter((u) => u.role === 'manager' || u.role === 'admin');
 
@@ -58,7 +59,9 @@ export default function EditProjectPage({ params }: { params: { id: string } }) 
   useEffect(() => {
     const fetchProject = async () => {
       try {
-        const data = await getProjectById(params.id);
+        const resolvedParams = await params;
+        setProjectId(resolvedParams.id);
+        const data = await getProjectById(resolvedParams.id);
         if (data) {
           setProject(data);
           setValue('name', data.name);
@@ -83,7 +86,7 @@ export default function EditProjectPage({ params }: { params: { id: string } }) 
     };
 
     fetchProject();
-  }, [params.id, setValue]);
+  }, [params, setValue]);
 
   const onSubmit = async (data: ProjectFormData) => {
     setIsSubmitting(true);
@@ -96,9 +99,9 @@ export default function EditProjectPage({ params }: { params: { id: string } }) 
         teamMemberIds: project?.teamMemberIds || [],
       };
 
-      await updateProject(params.id, projectData);
+      await updateProject(projectId, projectData);
       toast.success('Project updated successfully');
-      router.push(`/projects/${params.id}`);
+      router.push(`/projects/${projectId}`);
     } catch (error) {
       toast.error('Failed to update project');
       setIsSubmitting(false);
@@ -124,7 +127,7 @@ export default function EditProjectPage({ params }: { params: { id: string } }) 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => router.push(`/projects/${params.id}`)}>
+        <Button variant="ghost" size="sm" onClick={() => router.push(`/projects/${projectId}`)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

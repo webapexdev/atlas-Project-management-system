@@ -38,11 +38,12 @@ const taskSchema = z.object({
 
 type TaskFormData = z.infer<typeof taskSchema>;
 
-export default function EditTaskPage({ params }: { params: { id: string } }) {
+export default function EditTaskPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [task, setTask] = useState<Task | null>(null);
+  const [taskId, setTaskId] = useState<string>('');
 
   const {
     register,
@@ -57,7 +58,9 @@ export default function EditTaskPage({ params }: { params: { id: string } }) {
   useEffect(() => {
     const fetchTask = async () => {
       try {
-        const data = await getTaskById(params.id);
+        const resolvedParams = await params;
+        setTaskId(resolvedParams.id);
+        const data = await getTaskById(resolvedParams.id);
         if (data) {
           setTask(data);
           setValue('title', data.title);
@@ -82,7 +85,7 @@ export default function EditTaskPage({ params }: { params: { id: string } }) {
     };
 
     fetchTask();
-  }, [params.id, setValue]);
+  }, [params, setValue]);
 
   const onSubmit = async (data: TaskFormData) => {
     setIsSubmitting(true);
@@ -94,9 +97,9 @@ export default function EditTaskPage({ params }: { params: { id: string } }) {
         tags: task?.tags || [],
       };
 
-      await updateTask(params.id, taskData);
+      await updateTask(taskId, taskData);
       toast.success('Task updated successfully');
-      router.push(`/tasks/${params.id}`);
+      router.push(`/tasks/${taskId}`);
     } catch (error) {
       toast.error('Failed to update task');
       setIsSubmitting(false);
@@ -122,7 +125,7 @@ export default function EditTaskPage({ params }: { params: { id: string } }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => router.push(`/tasks/${params.id}`)}>
+        <Button variant="ghost" size="sm" onClick={() => router.push(`/tasks/${taskId}`)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
@@ -258,7 +261,7 @@ export default function EditTaskPage({ params }: { params: { id: string } }) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.push(`/tasks/${params.id}`)}
+                onClick={() => router.push(`/tasks/${taskId}`)}
               >
                 Cancel
               </Button>

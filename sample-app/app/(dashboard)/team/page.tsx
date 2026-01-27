@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
 import { getTeamMembers } from '@/app/services/team';
 import { TeamMember } from '@/types/team';
@@ -8,12 +9,14 @@ import { PaginatedResponse } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/shared/data-table';
+import { TableSkeleton } from '@/components/shared/table-skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Search, ShieldAlert } from 'lucide-react';
+import { Plus, Search, ShieldAlert } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function TeamPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const [data, setData] = useState<PaginatedResponse<TeamMember> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -128,6 +131,10 @@ export default function TeamPage() {
           <h1 className="text-3xl font-bold tracking-tight">Team</h1>
           <p className="text-muted-foreground">Manage your team members</p>
         </div>
+        <Button onClick={() => router.push('/team/new')}>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Member
+        </Button>
       </div>
 
       <div className="flex items-center gap-4">
@@ -146,15 +153,14 @@ export default function TeamPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-muted-foreground">Loading team members...</div>
-        </div>
+        <TableSkeleton rows={10} columns={5} />
       ) : data ? (
         <DataTable
           data={data.data}
           columns={columns}
           pagination={data.pagination}
           onPageChange={setPage}
+          onRowClick={(member) => router.push(`/team/${member.id}`)}
         />
       ) : (
         <div className="flex items-center justify-center h-64">

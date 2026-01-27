@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TaskStatusBadge } from '@/components/tasks/task-status-badge';
 import { TaskPriorityBadge } from '@/components/tasks/task-priority-badge';
+import { DetailSkeleton } from '@/components/shared/detail-skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   AlertDialog,
@@ -24,16 +25,19 @@ import { Edit, Trash2, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-export default function TaskDetailPage({ params }: { params: { id: string } }) {
+export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [task, setTask] = useState<Task | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [taskId, setTaskId] = useState<string>('');
 
   useEffect(() => {
     const fetchTask = async () => {
       try {
-        const data = await getTaskById(params.id);
+        const resolvedParams = await params;
+        setTaskId(resolvedParams.id);
+        const data = await getTaskById(resolvedParams.id);
         setTask(data);
       } catch (error) {
         console.error('Error fetching task:', error);
@@ -43,12 +47,12 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
     };
 
     fetchTask();
-  }, [params.id]);
+  }, [params]);
 
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await deleteTask(params.id);
+      await deleteTask(taskId);
       toast.success('Task deleted successfully');
       router.push('/tasks');
     } catch (error) {
@@ -58,11 +62,7 @@ export default function TaskDetailPage({ params }: { params: { id: string } }) {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-muted-foreground">Loading task...</div>
-      </div>
-    );
+    return <DetailSkeleton />;
   }
 
   if (!task) {

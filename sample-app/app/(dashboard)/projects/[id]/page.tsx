@@ -9,6 +9,7 @@ import { Task } from '@/types/task';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ProjectStatusBadge } from '@/components/projects/project-status-badge';
+import { DetailSkeleton } from '@/components/shared/detail-skeleton';
 import { Badge } from '@/components/ui/badge';
 import {
   AlertDialog,
@@ -25,19 +26,22 @@ import { Edit, Trash2, ArrowLeft } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-export default function ProjectDetailPage({ params }: { params: { id: string } }) {
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [projectId, setProjectId] = useState<string>('');
 
   useEffect(() => {
     const fetchData = async () => {
       try {
+        const resolvedParams = await params;
+        setProjectId(resolvedParams.id);
         const [projectData, tasksData] = await Promise.all([
-          getProjectById(params.id),
-          getTasks({ filters: { projectId: params.id } }),
+          getProjectById(resolvedParams.id),
+          getTasks({ filters: { projectId: resolvedParams.id } }),
         ]);
         setProject(projectData);
         setTasks(tasksData.data);
@@ -49,12 +53,12 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
     };
 
     fetchData();
-  }, [params.id]);
+  }, [params]);
 
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await deleteProject(params.id);
+      await deleteProject(projectId);
       toast.success('Project deleted successfully');
       router.push('/projects');
     } catch (error) {
@@ -64,11 +68,7 @@ export default function ProjectDetailPage({ params }: { params: { id: string } }
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-muted-foreground">Loading project...</div>
-      </div>
-    );
+    return <DetailSkeleton />;
   }
 
   if (!project) {

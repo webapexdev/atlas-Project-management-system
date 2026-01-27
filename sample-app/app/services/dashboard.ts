@@ -4,7 +4,15 @@ import { mockTasks } from './mock-data/tasks';
 import { mockTeamMembers } from './mock-data/team';
 import { mockActivities } from './mock-data/activities';
 
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+// Simulate API delay with randomization
+// Generates a random delay around the target median (±40% variation)
+const delay = (medianMs: number) => {
+  const variance = 0.4; // 40% variance
+  const min = medianMs * (1 - variance);
+  const max = medianMs * (1 + variance);
+  const randomDelay = Math.floor(Math.random() * (max - min + 1)) + min;
+  return new Promise(resolve => setTimeout(resolve, randomDelay));
+};
 
 export async function getDashboardData(): Promise<DashboardData> {
   await delay(600);
